@@ -617,13 +617,42 @@ section {
    FIX #29: auto-fill grid — no media queries needed for columns
    ============================================================ */
 #projects { padding-top: var(--space-xl); padding-bottom: var(--space-xl); }
+.projects-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.project-controls:not([hidden]) { display: flex; gap: 8px; }
+.project-controls button {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid var(--purple); border-radius: 50%;
+  color: var(--lavender); background: rgba(167,139,250,.1); cursor: pointer;
+}
+.project-controls button:enabled:hover, .project-controls button:focus-visible {
+  border-color: var(--pink); color: var(--pink); box-shadow: 0 0 18px var(--glow-pink);
+}
+.project-controls button:disabled { opacity: .35; cursor: default; }
 .projects-grid {
+  --gap: clamp(12px,2vw,24px);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: clamp(12px,2vw,24px);
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: var(--gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-block: 10px;
   margin-top: var(--space-md);
 }
+.projects-grid::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) {
+  .projects-grid {
+    grid-template-rows: repeat(2,auto);
+    grid-auto-columns: calc((100% - var(--gap)) / 2);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .projects-grid { scroll-behavior: smooth; }
+}
 .project-card {
+  scroll-snap-align: start;
+  min-width: 0;
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 4px; overflow: hidden;
   transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
@@ -1073,7 +1102,6 @@ footer {
 /* ── Desktops: 1024px+ ── */
 @media (min-width: 1024px) {
   .skills-grid   { grid-template-columns: repeat(3,1fr); }
-  .projects-grid { grid-template-columns: repeat(2,1fr); }
   .cert-grid     { grid-template-columns: repeat(3,1fr); }
 }
 
@@ -1086,7 +1114,6 @@ footer {
 @media (min-width: 1600px) {
   :root { --page-px: max(10vw, 160px); }
   .skills-grid   { grid-template-columns: repeat(3,1fr); }
-  .projects-grid { grid-template-columns: repeat(2,1fr); }
 }
 
 /* ── Mobile nav (below 900px) ── */
@@ -1228,11 +1255,20 @@ footer {
 <section id="projects">
   <div class="section-label">03 — Projects</div>
 
-  <h2 class="section-title">
-    Things I've<br/><span>built</span>
-  </h2>
+  <div class="projects-heading">
+    <h2 class="section-title">Things I've<br/><span>built</span></h2>
+    <div class="project-controls" hidden>
+      <button id="prev-project" aria-label="Previous project column" aria-controls="project-list">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+      </button>
+      <button id="next-project" aria-label="Next project column" aria-controls="project-list">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>
+      </button>
+    </div>
+  </div>
 
-  <div class="projects-grid">
+  <!-- Append new project-card articles here. Desktop columns fill top to bottom. -->
+  <div class="projects-grid" id="project-list" tabindex="0" role="region" aria-label="Projects">
 
     <!-- PROJECT 01: RESQ AI -->
 
@@ -1696,6 +1732,33 @@ const obs = new IntersectionObserver(
   { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
 );
 document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+{
+  const grid = document.getElementById('project-list');
+  const prev = document.getElementById('prev-project');
+  const next = document.getElementById('next-project');
+  function updateControls() {
+    const end = grid.scrollWidth - grid.clientWidth;
+    prev.parentElement.hidden = end <= 1;
+    prev.disabled = grid.scrollLeft <= 1;
+    next.disabled = grid.scrollLeft >= end - 1;
+  }
+  function moveColumn(direction) {
+    const step = grid.firstElementChild.offsetWidth + parseFloat(getComputedStyle(grid).columnGap);
+    grid.scrollTo({ left: (Math.round(grid.scrollLeft / step) + direction) * step });
+  }
+  prev.onclick = () => moveColumn(-1);
+  next.onclick = () => moveColumn(1);
+  grid.addEventListener('keydown', event => {
+    if (event.target !== grid || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    moveColumn(event.key === 'ArrowLeft' ? -1 : 1);
+  });
+  grid.addEventListener('scroll', updateControls, { passive: true });
+  new ResizeObserver(updateControls).observe(grid);
+  new MutationObserver(updateControls).observe(grid, { childList: true });
+  updateControls();
+}
 
 /* ── Certificate Modal ── */
 function openCertModal(title, fileSrc) {
