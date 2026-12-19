@@ -40,8 +40,8 @@ This portfolio was created to showcase my skills, projects, and learning journey
 Divya Kumari
 
 - GitHub: https://github.com/Divya2007-hub
-- LinkedIn: www.linkedin.com/in/divya-kumari5xxx2t95
+- LinkedIn: https://www.linkedin.com/in/divya-kumari5xxx2t95
 
 ## 🌐 Live Demo
 
-https://agent-6a034bc5d756791235--prismatic-halva-0ab685.netlify.app
+https://portfolio-ochre-one-69.vercel.app/
